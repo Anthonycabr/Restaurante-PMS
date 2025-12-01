@@ -1,0 +1,292 @@
+﻿@using System.Text.RegularExpressions
+@model TableDto
+@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+
+    string statusClass = "disable";
+}
+<div class="container">
+    <div class="main-card">
+        @if (TempData["Error"] != null)
+        {
+
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        @if(TempData["Success"] != null)
+		{
+
+			<div class="alert alert-success alert-dismissible fade show" role="alert">
+				@TempData["Success"]
+				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+			</div>
+		}
+
+
+        <h3 class="mb-1">Gestión de Mesas</h3>
+        <p class="text-muted mb-4">Vista general del estado de todas las mesas</p>
+
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-3">
+          
+            @foreach (var table in ViewBag.Table)
+            {
+
+                if (table.IsOccupied )
+                {
+                    statusClass = "bg-red-custom";
+                }
+                else 
+                {
+                    statusClass = "bg-green-custom";
+                }
+
+                var Mesa = Regex.Replace(table.Number, "[^0-9]", "");
+                if (table.IsOccupied)
+                    {
+                  
+                        <div class="col table-item">
+                        <div class="table-box mesa mesa disponible ">
+                            @Mesa
+                                <span class="capacity">@table.Capacity/p</span>
+                            </div>
+                            <div class="status-text text-black">@table.Status</div>
+                        </div>
+                    }
+                    else
+                    {
+                    <div class="col table-item">
+                        <div class="table-box mesa mesa ocupada">
+                            @Mesa
+                            <span class="capacity">@table.Capacity/p</span>
+                        </div>
+                        <div class="status-text text-danger">@table.Status</div>
+                        <div class="sub-status-text">Con pedido</div>
+                    </div>
+                }
+            }
+               
+
+
+        </div>
+        <div class="col table-item bg-gray-400">
+            <div class="d-flex justify-content-center flex-wrap">
+                <div class="d-flex justify-content-start align-items-center gap-3">
+                    <a href="#" class="text-black icon-action delete-icon" title="Eliminar" data-bs-toggle="modal" data-bs-target="#deleteTableModal">
+        <i class="fas fa-trash"></i> 
+    </a>
+
+                    <a href="#" class="text-black icon-action add-icon" title="Añadir" data-bs-toggle="modal" data-bs-target="#addTableModal">
+        <i class="fas fa-plus-circle"></i> 
+    </a>
+
+                    <a href="#" class="text-black icon-action edit-icon" title="Editar" data-bs-toggle="modal"
+                       data-bs-target="#editTableModal">
+        <i class="fas fa-pencil-alt"></i> 
+    </a>
+                </div>
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+        <hr class="mt-4 mb-3">
+
+        <div class="d-flex justify-content-center flex-wrap">
+            <div class="me-4">
+                <span class="legend-box bg-green-custom"></span> Disponible
+            </div>
+            <div class="me-4">
+                <span class="legend-box bg-red-custom"></span> Ocupada
+            </div>
+            <div>
+                <span class="legend-box" style="background-color: orange;"></span> Reservada
+            </div>
+        </div>
+
+    </div>
+
+
+
+<!-- Modal  agregar-->
+<div class="modal fade" id="addTableModal" tabindex="-1" aria-labelledby="addTableModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+
+   
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="addTableModalLabel">Nueva mesa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <!-- FORMULARIO -->
+            <div class="modal-body">
+            <form asp-action="CreateTable" asp-controller="Home" method="post">
+           
+
+                <div class="mb-3">
+                    <label asp-for="Number" class="form-label"></label>
+                        @{
+                            int contNum = 0;
+                        }
+                       @*   @foreach( var mesaNum in @ViewBag.MesaNum)
+                        {
+                           *@  
+                           
+                           @foreach (var table in ViewBag.Table)
+                            {
+
+                            var MesaNum = int.Parse(Regex.Replace(table.Number, "[^0-9]", ""));
+                            contNum = MesaNum;
+
+
+                        }
+                        @{
+                            contNum= contNum + 1;
+                        }
+
+                       
+						   
+
+                        <input asp-for="Number" class="form-control" min="@contNum" value="@contNum" readonly type="number" />
+                            
+                        
+                      
+                    <span asp-validation-for="Number" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Capacity" class="form-label"></label>
+                    <input asp-for="Capacity" class="form-control"  min="1" />
+                    <span asp-validation-for="Capacity" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Status" class="form-label"></label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="Disponible">Disponible</option>
+                        <option value="Ocupada">Ocupada</option>
+                        <option value="Reservada">Reservada</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+
+               
+                    <div class="mx-2 d-flex mx-auto">
+                    <button type="submit" class="btn btn-primary ms-auto">Agregar Mesa</button>
+                 </div>
+
+            </form>
+        </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal Eliminar Mesa -->
+<div class="modal fade" id="deleteTableModal" tabindex="-1" aria-labelledby="deleteTableModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteTableModalLabel">Eliminar mesa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+                <form asp-action="DeleteTable" asp-controller="Home" method="post">
+
+                    <!-- Select mesas disponibles -->
+                    <div class="mb-3">
+                        <label class="form-label">Seleccione la mesa a eliminar</label>
+                        <select class="form-select" name="Id" required>
+                            <option value="">Seleccione una mesa</option>
+
+                            @foreach (var mesa in ViewBag.Table)
+                            {
+                                <option value="@mesa.Id"> Mesa @mesa.Number - (@mesa.Capacity personas)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="alert alert-warning small">
+                        Esta acción no se puede deshacer. ¿Está seguro de eliminar esta mesa?
+                    </div>
+
+                    <div class="mx-2 d-flex mx-auto">
+                        <button type="submit" class="btn btn-danger ms-auto">Eliminar Mesa</button>
+                    </div>
+
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal ACTUALIZAR -->
+<div class="modal fade" id="editTableModal" tabindex="-1" aria-labelledby="editTableModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="editTableModalLabel">Editar mesa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <!-- FORMULARIO -->
+            <div class="modal-body">
+           @*      <form asp-action="UpdateT" asp-controller="Home" method="post"> *@
+                <form asp-action="UpdateT" asp-controller="Home" method="post">
+                    <!-- Id de la mesa (oculto) -->
+                    @* <input type="hidden" id="Edit_Id" name="Id" /> *@
+
+                    <div class="mb-3">
+                        <label for="Edit_Number" class="form-label">Número de mesa</label>
+                        <select class="form-select" name="Id" required>
+                        <option value="">Seleccione una mesa</option>
+
+                        @foreach (var mesa in ViewBag.Table)
+                        {
+                            <option value="@mesa.Id"> Mesa @mesa.Number - (@mesa.Capacity personas)</option>
+                        }
+                        </select>
+
+                       
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Edit_Capacity" class="form-label">Capacidad</label>
+                        <input id="Edit_Capacity" name="Capacity" class="form-control" type="number" min="1" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Edit_Status" class="form-label">Estado</label>
+                        <select id="Edit_Status" name="Status" class="form-select">
+                   
+                            <option value="Disponible">Disponible</option>
+                            <option value="Ocupada">Ocupada</option>
+                            <option value="Reservada">Reservada</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3 d-flex justify-content-end">
+                        <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="submit" class="btn btn-primary">Actualizar Mesa</button>
+                    </div>
+
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>

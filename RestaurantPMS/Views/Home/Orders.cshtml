@@ -1,0 +1,331 @@
+﻿@using Microsoft.AspNetCore.Html
+@* @model IEnumerable<RestaurantPMS.Models.Table> *@
+@model OrderListDto
+
+@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+
+    int pageIndex = (int)ViewData["PageIndex"]!;
+    int totalPages = (int)ViewData["TotalPages"]!;
+    string search = (string)ViewData["Search"]!;
+
+    int pageIndex2 = (int)ViewData["PageIndex2"]!;
+    int totalPages2 = (int)ViewData["TotalPages2"]!;
+    
+
+    
+
+    
+
+}
+
+<script>
+    let index = 0;
+
+
+
+    function addOrder(btn) {
+        const menuCard = btn.closest('.menu-card');
+        const itemName = menuCard.querySelector('h6').innerText.trim();
+        const itemPrice = menuCard.querySelector('span').innerText.trim().replace(/[^0-9.]/g, '');
+        const productId = menuCard.dataset.productId;
+
+        const tableSelect = document.getElementById('TableSelect');
+        const tableId = tableSelect ? tableSelect.value : 0;
+
+        const WaiterSelect = document.getElementById('Waiter');
+        const Waiter = WaiterSelect ? WaiterSelect.value : "0";
+
+        const orderList = document.querySelector('#OrderCurrent');
+
+        const item = document.createElement('div');
+        item.className = 'order-item d-flex justify-content-between align-items-center mb-3';
+        item.dataset.price = itemPrice;
+        item.dataset.index = index; // para localizar luego
+
+        item.innerHTML = `
+              <div class="me-3">
+                <strong>${itemName}</strong><br>
+                <small class="text-muted">RD$ ${itemPrice} c/u</small>
+
+                <!-- HIDDENs que viajan al servidor -->
+                <input type="hidden" name="OrderDto[${index}].Name" value="${itemName}">
+                <input type="hidden" name="OrderDto[${index}].ProductId" value="${productId}">
+                <input type="hidden" name="OrderDto[${index}].TableId" value="${tableId}">
+                    <input type="hidden" name="OrderDto[${index}].Waiter" value="${Waiter}" >
+                <input type="hidden" class="qty-hidden" name="OrderDto[${index}].Quantity" value="1">
+                <input type="hidden" name="OrderDto[${index}].State" value="pendiente">
+              </div>
+
+              <div class="d-flex align-items-center gap-2">
+                <div class="input-group input-group-sm" style="width: 140px;">
+                  <button class="btn btn-outline-secondary" type="button" onclick="btnCtrl(this, -1)"><i class="fas fa-minus"></i></button>
+                  <input type="text" class="form-control text-center qty-input" value="1" readonly>
+                  <button class="btn btn-outline-secondary" type="button" onclick="btnCtrl(this, 1)"><i class="fas fa-plus"></i></button>
+                </div>
+
+                <button class="btn btn-danger btn-sm" type="button" onclick="removeItem(this)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            `;
+
+        orderList.appendChild(item);
+        index++; // 👈 AHORA SÍ: incrementa por cada producto agregado
+
+        updateTotal();
+    }
+
+    
+
+    function btnCtrl(buttonEl, delta) {
+        const group = buttonEl.closest('.input-group');
+        const input = group.querySelector('.qty-input');
+        let value = parseInt(input.value, 10);
+
+        value += delta;
+        if (value < 1) value = 1;
+
+        input.value = value;
+        updateTotal();
+    }
+
+    function removeItem(btn) {
+        const item = btn.closest('.order-item');
+        item.remove();
+        updateTotal();
+    }
+
+    function updateTotal() {
+        const items = document.querySelectorAll('.order-item');
+        let total = 0;
+
+        items.forEach(item => {
+            const price = parseFloat(item.dataset.price);
+            const qty = parseInt(item.querySelector('.qty-input').value);
+            total += price * qty;
+        });
+
+        document.querySelector('#TotalPago').innerText = total.toFixed(2);
+    }
+
+</script>
+
+<div class="row g-4">
+    <!-- Panel Izquierdo -->
+    <div class="col-md-8">
+        <div class="card p-4">
+            <h5 class="fw-bold mb-3"><i class="fas fa-cart-plus me-2"></i>Nuevo Pedido</h5>
+            <p class="text-muted mb-4">Selecciona elementos del menú para crear un pedido</p>
+
+
+            @if(TempData["SuccessMessage"] != null)
+			{
+				<div class="alert alert-success">
+					@TempData["SuccessMessage"]
+				</div>
+			}
+            @if(TempData["Error"] != null)
+            {
+                <div class="alert alert-danger">
+                    @TempData["Error"]
+                </div>
+            }
+            
+
+
+
+            <!-- Selects -->
+            <div class="row mb-4">
+              
+                <div class="col-md-6 mb-2">
+                    <label class="form-label">Mesa</label>
+                    <select class="form-select" id="TableSelect">
+                        <option selected>Seleccionar mesa</option>
+                        @foreach (var item in ViewBag.Tables)
+                        {
+
+                            <option value="@item.Id">@item.Number</option>
+                        }
+                     
+                    </select>
+                </div>
+
+
+                <div class="col-md-4 mb-2">
+                    <label class="form-label">Mesero</label>
+                    <select class="form-select" id="Waiter">
+                        <option value="" selected>Seleccionar mesero</option>
+                        @foreach (var item in ViewBag.meseros)
+                        {
+                            <option value="@item.FirstName"> @item.FirstName </option>
+                        }
+                    </select>
+                </div>
+                <div class="justify-content-center mx-auto">
+                    <h6 class=" text-center"> Buscar por categorias </h6>
+                    <form class="row ">
+                        <div class=" ">
+                            <label class="form-label">Seleccionar categoria</label>
+                            <select class="form-select form-select-lg" name="category" onchange="this.form.submit()">
+                                <option value="#">Seleccine una categoria </option>
+                                @foreach (var item in ViewBag.categorias)
+                                {
+                                    <option value="@item.Categoria_Nombre">@item.Categoria_Nombre</option>
+                                }
+
+                                <option value="">Volver</option>
+                            </select>
+                        </div>
+
+
+                    </form>
+                </div>
+               
+            </div>
+
+           
+
+            <!-- Productos -->
+            <div class="row row-cols-1 row-cols-md-2 g-3">
+                <!-- Producto 1 -->
+                        @if(ViewBag.Menu != null){
+                    @foreach (var item in ViewBag.Menu){
+                    <div class="col">
+                            <div class="menu-card" data-product-id="@item.Id">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="fw-bold mb-0">@item.Name</h6>
+                                <span class="precio">$@item.UnidPrice</span>
+                        </div>
+                            <p class="text-muted small mb-1">@item.Description</p>
+                                <p class="text-muted small">@item.Category</p>
+                        <button class="btn btn-agregar" onclick="addOrder(this)"><i class="fas fa-plus me-1"></i>Agregar</button>
+                    </div>
+                    </div>
+                     }
+                }
+
+            </div>
+            <nav class="mt-3">
+                <ul class="pagination">
+                    @for (int i = 1; i <= totalPages2; i++)
+                    {
+                        string active = "";
+                        if (i == pageIndex2) active = "active";
+                        <li class="page-item @active">
+                            <a class="page-link" asp-route-pageIndex2="@i"
+                               asp-route-search="@search" >@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+
+
+        </div>
+    </div>
+    <!-- Panel Derecho -->
+    <!-- Pedido Actual -->
+    <div class="col-lg-4">
+        <form class="row " method="post">
+        <div class="card p-4">
+            <h6>Pedido Actual</h6>
+            <hr>
+             
+            
+            <section id="OrderCurrent">
+            
+            </section>
+
+
+            <hr>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <strong>Total:</strong>
+                <strong class="text-danger">$<span id="TotalPago">0</span></strong>
+            </div>
+            <button type="submit"  class="btn btn-crear w-100" id="btnOrder"  >Crear Pedido</button>
+        </div>
+        </form>
+    </div>
+
+
+
+</div>
+<div class="flex"></div>
+
+
+<h2 class="text-center mb-5"> Configuracion de Menus</h2>
+
+<div class="row mb-5">
+    <div class="col">
+        <a class="btn btn-primary" asp-controller="Products" asp-action="Create"> New Menu</a>
+
+    </div>
+    <div class="col">
+        <form class="d-flex" role="search">
+            <input class="form-control me-2" type="search" name="search" value="@search" placeholder="Search Name and Brand" aria-label="Search">
+            <button class="btn btn-outline-success" type="submit">Search</button>
+        </form>
+    </div>
+</div>
+
+<div class="container">
+    <div class=" row-cols-7  mx-auto">
+<table class="table bg-gradient-dark  text-white table-responsive " >
+    <thead>
+        <tr>
+            <th>ID </th>
+            <th>Name  </th>
+            <th style="cursor: pointer;">Brand  </th>
+            <th style="cursor: pointer;">Category  </th>
+            <th style="cursor: pointer;">Price </th>
+            <th>Image</th>
+            <th style="cursor: pointer;"> Created At</th>
+            <th>Action</th>
+        </tr>
+
+    </thead>
+    <tbody>
+        @foreach (var product in ViewBag.Menutop)
+        {
+            <tr>
+
+                <td>@product.Id</td>
+                <td>@product.Name</td>
+                <td>@product.Description</td>
+                <td>@product.Category</td>
+                <td>@(product.UnidPrice)</td>
+                <td><img src="/img/@product.ImageFileName" width="100" /></td>
+                <td>@product.CreatedAt.ToString("MM/dd/yyyy") </td>
+
+                <td style="white-space:nowrap">
+                    <a class="btn btn-primary btn-sm" asp-controller="Products" asp-action="Edit" asp-route-id="@product.Id">Edit</a>
+                    <a class="btn btn-danger btn-sm" onclick="return confirm('Are you sure?')" asp-controller="Products" asp-action="Delete" asp-route-id="@product.Id">Delete</a>
+                </td>
+            </tr>
+
+        }
+
+    </tbody>
+
+</table>
+
+<nav>
+    <ul class="pagination">
+        @for (int i = 1; i <= totalPages; i++)
+        {
+            string active = "";
+            if (i == pageIndex) active = "active";
+            <li class="page-item @active">
+                <a class="page-link" asp-route-pageIndex="@i"
+                   asp-route-search="@search" >@i</a>
+            </li>
+        }
+    </ul>
+</nav>
+
+    </div>
+    <div class="cols-4">
+    </div>
+</div>
